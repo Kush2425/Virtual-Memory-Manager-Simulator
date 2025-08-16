@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Memory Simulator - API Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .results-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e1e1;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: transform 0.2s ease;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .metric {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin: 2px;
+        }
+
+        .metric.hit-ratio {
+            background: #28a745;
+        }
+
+        .metric.fault-ratio {
+            background: #dc3545;
+        }
+
+        .best-algorithm {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .api-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .api-status.online {
+            background: #28a745;
+        }
+
+        .api-status.offline {
+            background: #dc3545;
+        }
+
+        .sequence-input {
+            min-height: 80px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="api-status" id="apiStatus">● API Offline</div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🧠 Virtual Memory Simulator</h1>
+            <p>Interactive dashboard for page replacement algorithm testing and analysis</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="control-panel">
+                <h2>Simulation Controls</h2>
+                
+                <div class="form-group">
+                    <label for="algorithm">Algorithm:</label>
+                    <select id="algorithm">
+                        <option value="3">All Algorithms (Compare)</option>
+                        <option value="0">FIFO</option>
+                        <option value="1">LRU</option>
+                        <option value="2">Optimal</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="frames">Number of Frames:</label>
+                    <input type="number" id="frames" value="3" min="1" max="10">
+                </div>
+
+                <div class="form-group">
+                    <label for="sequenceType">Sequence Type:</label>
+                    <select id="sequenceType" onchange="toggleSequenceInput()">
+                        <option value="random">Generate Random</option>
+                        <option value="custom">Custom Sequence</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="randomGroup">
+                    <label for="sequenceLength">Sequence Length:</label>
+                    <input type="number" id="sequenceLength" value="20" min="5" max="100">
+                    
+                    <label for="maxPageNum" style="margin-top: 15px;">Max Page Number:</label>
+                    <input type="number" id="maxPageNum" value="8" min="2" max="20">
+                </div>
+
+                <div class="form-group" id="customGroup" style="display: none;">
+                    <label for="customSequence">Page Sequence (space-separated):</label>
+                    <textarea id="customSequence" class="sequence-input" placeholder="1 2 3 4 1 2 5 1 2 3 4 5"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="workloadName">Workload Name (optional):</label>
+                    <input type="text" id="workloadName" placeholder="e.g., Database workload">
+                </div>
+
+                <button class="btn" onclick="runSimulation()">🚀 Run Simulation</button>
+                <button class="btn btn-secondary" onclick="loadExample()">📋 Load Example</button>
+                
+                <div class="loading" id="loading">
+                    <div style="font-size: 24px; margin-bottom: 10px;">⏳</div>
+                    Running simulation...
+                </div>
+            </div>
+
+            <div class="results-panel">
+                <h2>Results</h2>
+                <div id="results">
+                    <p style="color: #666; text-align: center; padding: 40px;">
+                        Configure parameters and click "Run Simulation" to see results here.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        let apiOnline = false;
+
+        // Check API status on load
+        checkApiStatus();
+        setInterval(checkApiStatus, 5000);
+
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                if (response.ok) {
+                    apiOnline = true;
+                    document.getElementById('apiStatus').textContent = '● API Online';
+                    document.getElementById('apiStatus').className = 'api-status online';
+                } else {
+                    throw new Error('API not responding');
+                }
+            } catch (error) {
+                apiOnline = false;
+                document.getElementById('apiStatus').textContent = '● API Offline';
+                document.getElementById('apiStatus').className = 'api-status offline';
+            }
+        }
+
+        function toggleSequenceInput() {
+            const sequenceType = document.getElementById('sequenceType').value;
+            const randomGroup = document.getElementById('randomGroup');
+            const customGroup = document.getElementById('customGroup');
+
+            if (sequenceType === 'random') {
+                randomGroup.style.display = 'block';
+                customGroup.style.display = 'none';
+            } else {
+                randomGroup.style.display = 'none';
+                customGroup.style.display = 'block';
+            }
+        }
+
+        function loadExample() {
+            document.getElementById('algorithm').value = '3';
+            document.getElementById('frames').value = '3';
+            document.getElementById('sequenceType').value = 'custom';
+            document.getElementById('customSequence').value = '7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1';
+            document.getElementById('workloadName').value = 'Example Database Workload';
+            toggleSequenceInput();
+        }
+
+        async function runSimulation() {
+            if (!apiOnline) {
+                alert('API is offline. Please make sure the server is running.');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            
+            loading.classList.add('show');
+            results.innerHTML = '';
+
+            try {
+                const requestData = buildRequestData();
+                
+                const response = await fetch(`${API_BASE}/simulate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                results.innerHTML = `
+                    <div style="color: #dc3545; text-align: center; padding: 20px;">
+                        <h3>Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        function buildRequestData() {
+            const algorithm = parseInt(document.getElementById('algorithm').value);
+            const frames = parseInt(document.getElementById('frames').value);
+            const workloadName = document.getElementById('workloadName').value;
+            const sequenceType = document.getElementById('sequenceType').value;
+
+            let requestData = {
+                algorithm: algorithm,
+                frames: frames
+            };
+
+            if (workloadName) {
+                requestData.workload_name = workloadName;
+            }
+
+            if (sequenceType === 'random') {
+                requestData.sequence_length = parseInt(document.getElementById('sequenceLength').value);
+                requestData.max_page_num = parseInt(document.getElementById('maxPageNum').value);
+            } else {
+                const customSequence = document.getElementById('customSequence').value.trim();
+                if (customSequence) {
+                    requestData.page_sequence = customSequence.split(/\s+/).map(n => parseInt(n)).filter(n => !isNaN(n));
+                } else {
+                    throw new Error('Please enter a valid page sequence');
+                }
+            }
+
+            return requestData;
+        }
+
+        function displayResults(data) {
+            const results = document.getElementById('results');
+            
+            if (!data.results || data.results.length === 0) {
+                results.innerHTML = '<p style="color: #dc3545;">No results returned</p>';
+                return;
+            }
+
+            let html = '';
+
+            // Results table
+            html += `
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Algorithm</th>
+                            <th>Page Faults</th>
+                            <th>Page Hits</th>
+                            <th>Hit Ratio</th>
+                            <th>Fault Ratio</th>
+                            <th>Execution Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            data.results.forEach(result => {
+                html += `
+                    <tr>
+                        <td><strong>${result.algorithm}</strong></td>
+                        <td>${result.page_faults}</td>
+                        <td>${result.page_hits}</td>
+                        <td><span class="metric hit-ratio">${result.hit_ratio.toFixed(2)}%</span></td>
+                        <td><span class="metric fault-ratio">${result.fault_ratio.toFixed(2)}%</span></td>
+                        <td>${result.execution_time_ms.toFixed(2)} ms</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            // Best algorithm summary
+            if (data.summary && data.summary.best_algorithm) {
+                html += `
+                    <div class="best-algorithm">
+                        🏆 Best Algorithm: <strong>${data.summary.best_algorithm}</strong> 
+                        (${data.summary.best_hit_ratio.toFixed(2)}% hit ratio)
+                    </div>
+                `;
+            }
+
+            // Metadata
+            if (data.metadata) {
+                html += `
+                    <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; font-size: 14px; color: #666;">
+                        <strong>Simulation Details:</strong><br>
+                        Algorithms tested: ${data.metadata.algorithm_count}<br>
+                        Timestamp: ${new Date(data.metadata.timestamp * 1000).toLocaleString()}
+                    </div>
+                `;
+            }
+
+            results.innerHTML = html;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey && event.key === 'Enter') {
+                runSimulation();
+            }
+        });
+    </script>
+</body>
+</html>

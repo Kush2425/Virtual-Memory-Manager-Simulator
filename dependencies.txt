@@ -1,0 +1,3 @@
+# Required libraries for REST API
+libmicrohttpd-dev    # Lightweight HTTP server library
+cjson-dev           # JSON parsing library
